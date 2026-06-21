@@ -5,17 +5,13 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
-    "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev --name init"
+    "start": "next start"
   },
   "dependencies": {
-    "@prisma/client": "6.16.3",
-    "next": "15.3.4",
+    "next": "16.2.9",
     "nodemailer": "^7.0.5",
-    "prisma": "6.16.3",
-    "react": "19.1.0",
-    "react-dom": "19.1.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
     "zod": "^4.0.5"
   },
   "devDependencies": {
