@@ -10,7 +10,12 @@ const submissionSchema = z.object({
   fullNames: z.string().min(2, "Full names are required"),
   idNumber: z.string().min(6, "ID number is required"),
   mobileNumber: z.string().optional().nullable(),
-  email: z.string().email("Invalid email address").optional().or(z.literal("")),
+  email: z
+    .string()
+    .transform((value) => value.trim())
+    .refine((value) => value === "" || z.email().safeParse(value).success, "Invalid email address")
+    .optional()
+    .nullable(),
   province: z.string().min(2, "Province is required"),
   municipality: z.string().min(2, "Municipality is required"),
   wardNumber: z.string().min(1, "Ward number is required"),
