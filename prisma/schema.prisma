@@ -1,0 +1,23 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model ManifestoSubmission {
+  id               String   @id @default(cuid())
+  fullNames        String
+  idNumber         String
+  mobileNumber     String?
+  email            String?
+  province         String
+  municipality     String
+  wardNumber       String
+  communityArea    String?
+  communityIssue   String
+  proposedSolution String
+  consent          Boolean
+  createdAt        DateTime @default(now())
+}
