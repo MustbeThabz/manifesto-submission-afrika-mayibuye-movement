@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
 import nodemailer from "nodemailer";
 import { z } from "zod";
-
-const fallbackFilePath = path.join(process.cwd(), "data", "submissions.json");
 
 const submissionSchema = z.object({
   fullNames: z.string().min(2, "Full names are required"),
@@ -29,40 +25,14 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const submission = submissionSchema.parse(body);
-    const fallbackRecord = {
-      id: crypto.randomUUID(),
-      ...submission,
-      email: submission.email || null,
-      mobileNumber: submission.mobileNumber || null,
-      communityArea: submission.communityArea || null,
-      createdAt: new Date().toISOString(),
-    };
-
-    await mkdir(path.dirname(fallbackFilePath), { recursive: true });
-
-    let existingRecords: unknown[] = [];
-
-    try {
-      const existingContent = await readFile(fallbackFilePath, "utf8");
-      const parsedContent = JSON.parse(existingContent);
-      if (Array.isArray(parsedContent)) {
-        existingRecords = parsedContent;
-      }
-    } catch {
-      existingRecords = [];
-    }
-
-    existingRecords.push(fallbackRecord);
-    await writeFile(fallbackFilePath, JSON.stringify(existingRecords, null, 2), "utf8");
+    const submissionId = crypto.randomUUID();
 
     if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
       return NextResponse.json(
         {
-          message: "Submission saved, but email delivery is not configured yet.",
-          id: fallbackRecord.id,
-          emailConfigured: false,
+          error: "Email delivery is not configured yet.",
         },
-        { status: 202 }
+        { status: 500 }
       );
     }
 
@@ -81,7 +51,7 @@ export async function POST(request: Request) {
         subject: "New Manifesto Submission - Afrika Mayibuye Movement",
         html: `
           <h2>New Manifesto Submission</h2>
-          <p><strong>Reference ID:</strong> ${fallbackRecord.id}</p>
+          <p><strong>Reference ID:</strong> ${submissionId}</p>
           <p><strong>Full Names:</strong> ${submission.fullNames}</p>
           <p><strong>ID Number:</strong> ${submission.idNumber}</p>
           <p><strong>Mobile Number:</strong> ${submission.mobileNumber || "Not provided"}</p>
@@ -100,17 +70,15 @@ export async function POST(request: Request) {
       console.error("Failed to send submission email:", error);
       return NextResponse.json(
         {
-          message: "Submission saved, but email delivery failed. Check the Gmail App Password in .env.",
-          id: fallbackRecord.id,
-          emailConfigured: false,
+          error: "Email delivery failed. Check the Gmail App Password and email settings.",
         },
-        { status: 202 }
+        { status: 500 }
       );
     }
 
     return NextResponse.json({
-      message: "Submission saved locally and emailed successfully.",
-      id: fallbackRecord.id,
+      message: "Thank you. Your manifesto submission has been received successfully.",
+      id: submissionId,
       emailConfigured: true,
     });
   } catch (error) {
